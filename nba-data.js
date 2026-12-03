@@ -129,7 +129,7 @@ async function teamStats(teamId, seasonStart, cutoff) {
     return rollingStats(events, teamId, cutoff);
 }
 
-async function finalScore(matchup) {
+async function gameSummary(matchup) {
     const url = new URL(`${ESPN_BASE.replace(/\/$/, '')}/summary`);
     url.searchParams.set('event', matchup.id);
     const data = await requestJson(url);
@@ -138,8 +138,20 @@ async function finalScore(matchup) {
     if (String(game.id) !== matchup.id || String(away.id) !== matchup.away.id || String(home.id) !== matchup.home.id) {
         throw new Error(`ESPN returned a mismatched game for ${matchup.id}`);
     }
-    if (!game.status?.type?.completed) return null;
-    return { away: scoreValue(away.score), home: scoreValue(home.score) };
+    const final = game.status?.type?.completed ? { away: scoreValue(away.score), home: scoreValue(home.score) } : null;
+    return { data, game, away, home, final };
+}
+
+async function finalScore(matchup) {
+    return (await gameSummary(matchup)).final;
+}
+
+async function reconstructionData(matchup) {
+    const { data, game, away, home, final } = await gameSummary(matchup);
+    if (data.pickcenter !== undefined && !Array.isArray(data.pickcenter)) {
+        throw new Error(`Invalid historical odds for event ${matchup.id}`);
+    }
+    return { final, odds: parseOdds({ ...game, odds: data.pickcenter }, away, home) };
 }
 
 async function mergeOdds(matchups, key) {
@@ -180,4 +192,4 @@ async function mergeOdds(matchups, key) {
     }
 }
 
-module.exports = { ProviderUnavailableError, competition, finalScore, mergeOdds, parseMatchup, parseOdds, rollingStats, scoreboard, teamStats };
+module.exports = { ProviderUnavailableError, competition, finalScore, mergeOdds, parseMatchup, parseOdds, reconstructionData, rollingStats, scoreboard, teamStats };

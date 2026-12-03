@@ -8,6 +8,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const data = require('../nba-data');
 const daily = require('../nba-daily');
+const reconstruction = require('../nba-reconstruct');
 const model = require('../nba-projection');
 const publish = require('../nba-publish');
 
@@ -87,6 +88,93 @@ test('ESPN lines are interpreted as home handicap and missing data is not zero',
     assert.deepEqual(data.parseMatchup(e).odds, { spread: null, total: null, source: null });
     e.competitions[0].odds = [{ details: 'PK', overUnder: 0 }];
     assert.deepEqual(data.parseMatchup(e).odds, { spread: 0, total: 0, source: 'ESPN' });
+});
+
+test('historical game summaries validate identities and recover available lines', async t => {
+    const originalFetch = global.fetch;
+    t.after(() => { global.fetch = originalFetch; });
+    const e = event('1', '2026-11-16T00:00:00Z', true);
+    global.fetch = async () => ({ ok: true, json: async () => ({
+        header: { competitions: e.competitions },
+        pickcenter: [{ details: 'H -4.5', overUnder: 220.5, provider: { name: 'Book' } }]
+    }) });
+    const game = data.parseMatchup(e);
+    assert.deepEqual(await data.reconstructionData(game), {
+        final: { away: 100, home: 110 }, odds: { spread: -4.5, total: 220.5, source: 'Book' }
+    });
+    global.fetch = async () => ({ ok: true, json: async () => ({ header: { competitions: e.competitions } }) });
+    assert.deepEqual((await data.reconstructionData(game)).odds, { spread: null, total: null, source: null });
+    global.fetch = async () => ({ ok: true, json: async () => ({ header: { competitions: e.competitions }, pickcenter: {} }) });
+    await assert.rejects(data.reconstructionData(game), /Invalid historical odds/);
+});
+
+test('reconstruction uses historical cutoffs and includes results without disrupting the rotation', async t => {
+    const root = temporaryRoot(t);
+    const stats = { gp: 4, wins: 3, losses: 1, pf_sum: 440, pa_sum: 420 };
+    const cutoffs = [];
+    const provider = {
+        scoreboard: async date => [event(`${date}-1`, `${date}T23:00:00Z`, false)],
+        teamStats: async (id, season, cutoff) => { cutoffs.push(cutoff); return { ...stats }; },
+        mergeOdds: async () => {},
+        finalScore: async () => ({ away: 100, home: 110 }),
+        reconstructionData: async game => ({
+            final: { away: 100, home: 110 },
+            odds: game.id === '2026-11-16-1' ?
+                { spread: null, total: null, source: null } : { spread: -3.5, total: 210.5, source: 'Book' }
+        })
+    };
+    const env = { PG_PI0: '3', PG_PI7: '3', PG_PPI5: '3', PG_PI2: '3', PG_PI_X: '3', PG_MD: '3' };
+    await daily.run({ root, now: new Date('2026-11-14T16:34:00Z'), provider, env });
+    await daily.run({ root, now: new Date('2026-11-18T16:34:00Z'), provider, env });
+    const viewport = fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8');
+    await reconstruction.reconstruct({ root, now: new Date('2026-11-18T17:00:00Z'), provider, env });
+    await reconstruction.reconstruct({ root, date: '2026-11-16', now: new Date('2026-11-18T17:00:00Z'), provider, env });
+    assert.equal(fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8'), viewport);
+    const state = daily.readState(root);
+    assert.deepEqual(state.issues.filter(issue => issue.reconstructed).map(issue => [issue.date, issue.number, issue.suffix]),
+        [['2026-11-17', 1, 'b'], ['2026-11-16', 1, 'c']]);
+    assert.deepEqual(state.issues.find(issue => issue.date === '2026-11-16').games[0].odds,
+        { spread: -3.5, total: 210.5, source: 'Book' });
+    assert.ok(cutoffs.includes(Date.parse('2026-11-17T16:34:00Z')));
+    assert.ok(cutoffs.includes(Date.parse('2026-11-16T16:34:00Z')));
+    const canonical = fs.readFileSync(path.join(root, 'nba26-001b.html'), 'utf8');
+    const archive = fs.readFileSync(path.join(root, 'archives', '2026', 'nba26-001b.html'), 'utf8');
+    assert.match(canonical, /Issue 1b reconstructed/);
+    assert.match(canonical, /Final Score:<\/strong> TBD/);
+    assert.match(archive, /Final Score:<\/strong> A 100 - H 110/);
+    assert.match(archive, /Recovered line timing is unverified/);
+    const index = fs.readFileSync(path.join(root, 'archives', '2026', 'index.html'), 'utf8');
+    assert.match(index, /nba26-001b\.html">2026-11-17 \(Issue 1b\)<\/a>\*/);
+    assert.ok(index.indexOf('2026-11-16 (Issue 1c)') < index.indexOf('2026-11-17 (Issue 1b)'));
+    assert.match(index, /Season total<\/th><th>3-0-0<\/th>/);
+    assert.match(index, /Reconstructed after the games and included in season totals/);
+    await assert.rejects(reconstruction.reconstruct({ root, date: '2026-11-17', now: new Date('2026-11-18T17:00:00Z'), provider, env }), /already exists/);
+    daily.refreshResults(root);
+    daily.readState(root);
+    await daily.run({ root, now: new Date('2026-11-19T16:34:00Z'), provider, env });
+    assert.ok(fs.existsSync(path.join(root, 'nba26-003.html')));
+});
+
+test('reconstruction rejects invalid dates, missing secrets and unfinished games without publication', async t => {
+    const root = temporaryRoot(t);
+    const env = { PG_PI0: '3', PG_PI7: '3', PG_PPI5: '3', PG_PI2: '3', PG_PI_X: '3', PG_MD: '3' };
+    const now = new Date('2026-11-18T17:00:00Z');
+    assert.equal(new Date(reconstruction.cutoffFor('2026-07-01')).toISOString(), '2026-07-01T15:34:00.000Z');
+    assert.equal(new Date(reconstruction.cutoffFor('2026-12-01')).toISOString(), '2026-12-01T16:34:00.000Z');
+    assert.throws(() => reconstruction.cutoffFor('2026-02-30'), /Invalid reconstruction date/);
+    await assert.rejects(reconstruction.reconstruct({ root, date: '2026-11-18', now, env }), /before today/);
+    await assert.rejects(reconstruction.reconstruct({ root, date: '2026-11-17', now, env: {} }), /requires all configured/);
+    const stats = { gp: 4, wins: 2, losses: 2, pf_sum: 440, pa_sum: 440 };
+    const provider = {
+        scoreboard: async date => [event(date, `${date}T23:00:00Z`, false)],
+        teamStats: async () => stats, mergeOdds: async () => {},
+        reconstructionData: async () => ({ final: null })
+    };
+    await daily.run({ root, now: new Date('2026-11-15T16:34:00Z'), provider, env });
+    const ledger = fs.readFileSync(path.join(root, 'nba_rotation_state.json'), 'utf8');
+    await assert.rejects(reconstruction.reconstruct({ root, date: '2026-11-17', now, provider, env }), /not final/);
+    assert.equal(fs.readFileSync(path.join(root, 'nba_rotation_state.json'), 'utf8'), ledger);
+    assert.ok(!fs.existsSync(path.join(root, 'nba26-001b.html')));
 });
 
 test('partial slates skip the odds lookup; an entirely missing slate uses a nonblocking fallback', async t => {
@@ -399,6 +487,12 @@ test('daily workflow schedules four publication attempts three hours apart', () 
     assert.ok(workflow.indexOf('Commit and push final scores') < workflow.indexOf('Update NBA projections and archives'));
 });
 
+test('score workflow targets evening and overnight Eastern hours', () => {
+    const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'nba-scores.yml'), 'utf8');
+    assert.match(workflow, /cron: '10 0-5,19-23 \* \* \*'\s+timezone: 'America\/New_York'/);
+    assert.match(workflow, /group: nba-daily-publication/);
+});
+
 test('Greggy Feesh Thanksgiving sponsor matches the NFL seasonal banner', () => {
     const template = fs.readFileSync(path.join(__dirname, '..', 'nba-template.htm'), 'utf8');
     const game = data.parseMatchup(event('seasonal-ad', '2026-11-19T23:00:00Z', false));
@@ -470,6 +564,39 @@ test('overnight score passes update the current viewport without altering predic
     assert.equal(fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8'), next);
     assert.match(next, /2026-11-16 Picks/);
     assert.equal(daily.readState(root).issues.length, 2);
+});
+
+test('scheduled score passes publish partial finals and retry delayed updates outside the target hours', async t => {
+    const root = temporaryRoot(t);
+    const stats = { gp: 4, wins: 3, losses: 1, pf_sum: 440, pa_sum: 420 };
+    const completed = new Set();
+    const provider = {
+        scoreboard: async date => [event('early', `${date}T23:00:00Z`, false), event('late', '2026-11-19T02:00:00Z', false)],
+        teamStats: async () => ({ ...stats }),
+        mergeOdds: async () => {},
+        finalScore: async game => completed.has(game.id) ? { away: 100, home: 110 } : null
+    };
+    await daily.run({ root, now: new Date('2026-11-18T16:34:00Z'), provider, env: {} });
+    const canonical = fs.readFileSync(path.join(root, 'nba26-001.html'), 'utf8');
+    const scheduled = { root, provider, args: ['--scores-only'], env: { GITHUB_EVENT_NAME: 'schedule' } };
+    completed.add('early');
+    await daily.main({ ...scheduled, now: new Date('2026-11-19T02:30:00Z') });
+    let viewport = fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8');
+    assert.match(viewport, /Final games: 1 of 2/);
+    assert.match(viewport, /Final Score:<\/strong> A 100 - H 110/);
+    assert.match(viewport, /Final Score:<\/strong> TBD/);
+    assert.match(viewport, /Winners: 1-0-0/);
+    assert.equal(daily.readState(root).issues[0].archived, false);
+    completed.add('late');
+    await daily.main({ ...scheduled, now: new Date('2026-11-19T16:30:00Z') });
+    viewport = fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8');
+    assert.match(viewport, /Final games: 2 of 2/);
+    assert.match(viewport, /Winners: 2-0-0/);
+    assert.ok(!viewport.includes('Final Score:</strong> TBD'));
+    assert.equal(daily.readState(root).issues[0].archived, true);
+    assert.equal(fs.readFileSync(path.join(root, 'nba26-001.html'), 'utf8'), canonical);
+    assert.ok(fs.existsSync(path.join(root, 'archives', '2026', 'nba26-001.html')));
+    assert.equal(daily.readState(root).issues.length, 1);
 });
 
 test('score updates survive a failed rotation and preserve same-day results on repeat publication', async t => {

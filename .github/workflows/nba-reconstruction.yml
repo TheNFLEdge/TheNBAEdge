@@ -1,0 +1,53 @@
+name: NBA Reconstruction
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: Eastern date to reconstruct (YYYY-MM-DD); blank means yesterday
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nba-daily-publication
+  cancel-in-progress: false
+
+jobs:
+  reconstruct:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Reconstruct issue
+        env:
+          RECONSTRUCTION_DATE: ${{ inputs.date }}
+          PG_PI_X: ${{ secrets.PG_PI_X }}
+          PG_PI7: ${{ secrets.PG_PI7 }}
+          PG_PPI5: ${{ secrets.PG_PPI5 }}
+          PG_PI2: ${{ secrets.PG_PI2 }}
+          PG_PI0: ${{ secrets.PG_PI0 }}
+          PG_MD: ${{ secrets.PG_MD }}
+        run: node nba-reconstruct.js
+      - name: Commit and push reconstruction
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: |
+            Reconstruct NBA issue
+
+            Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+          file_pattern: '.'

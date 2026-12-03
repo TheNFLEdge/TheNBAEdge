@@ -8,7 +8,8 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 const hash = text => crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
-const issueName = issue => `nba${String(issue.season).slice(-2)}-${String(issue.number).padStart(3, '0')}.html`;
+const issueName = issue => `nba${String(issue.season).slice(-2)}-${String(issue.number).padStart(3, '0')}${issue.suffix || ''}.html`;
+const issueLabel = issue => `${issue.number}${issue.suffix || ''}`;
 const outcome = value => value > 0 ? 1 : value < 0 ? -1 : 0;
 const grade = (predicted, actual) => !predicted || !actual ? 'push' : predicted === actual ? 'win' : 'loss';
 
@@ -195,11 +196,14 @@ function renderIssue(template, issue, prefix = '') {
         if (prefix === '../../') cards.splice(cards.lastIndexOf(gameCards[gameCards.length - 1]) + 1, 0, resultLegend());
         cards.unshift(`<section class="game-card" aria-label="Projection results"><h2>Projection results</h2><p>Final games: ${finished} of ${issue.games.length}. Records are wins-losses-pushes; games without a projection or line are excluded.</p><p>Winners: ${recordString(totals.winner)} &nbsp; | &nbsp; Against the spread: ${recordString(totals.adjustedAts)} &nbsp; | &nbsp; Over/under: ${recordString(totals.total)}</p></section>`);
     }
+    if (issue.reconstructed) {
+        template = template.replace('<!-- GAME-CARDS -->', '<p class="game-card">* Reconstructed after the games. Recovered line timing is unverified.</p>\n<!-- GAME-CARDS -->');
+    }
     return template.replace('Lines are snapshots and may change.', 'Comparison spreads may differ from available betting lines.')
         .replace('<!-- MATCHUP-WORDING-V2 -->', '')
         .replaceAll('{{ROOT}}', prefix)
         .replaceAll('{{DATE}}', escapeHtml(issue.date))
-        .replaceAll('{{ISSUE}}', `Issue ${issue.number} &middot; ${issue.season}&ndash;${String(issue.season + 1).slice(-2)} season`)
+        .replaceAll('{{ISSUE}}', `Issue ${issueLabel(issue)}${issue.reconstructed ? ' reconstructed' : ''} &middot; ${issue.season}&ndash;${String(issue.season + 1).slice(-2)} season`)
         .replace('<!-- GAME-CARDS -->', cards.join('\n') || '<p class="game-card">No upcoming NBA games found for this date.</p>')
         .replaceAll('{{ROOT}}', prefix);
 }
@@ -207,10 +211,10 @@ function renderIssue(template, issue, prefix = '') {
 function renderSeasonIndex(season, issues) {
     const complete = issues.filter(issue => issue.season === season && issue.archived);
     const totals = { winner: { win: 0, loss: 0, push: 0 }, ats: { win: 0, loss: 0, push: 0 }, adjustedAts: { win: 0, loss: 0, push: 0 }, total: { win: 0, loss: 0, push: 0 } };
-    const rows = complete.sort((a, b) => a.number - b.number).map(issue => {
+    const rows = complete.sort((a, b) => a.date.localeCompare(b.date)).map(issue => {
         const sum = summarize(issue);
         for (const name of Object.keys(totals)) for (const outcomeName of ['win', 'loss', 'push']) totals[name][outcomeName] += sum[name][outcomeName];
-        return `<tr><td><a href="${issueName(issue)}">${escapeHtml(issue.date)} (Issue ${issue.number})</a></td><td>${recordString(sum.winner)}</td><td></td><td>${recordString(sum.adjustedAts)}</td><td></td><td>${recordString(sum.total)}</td></tr>`;
+        return `<tr><td><a href="${issueName(issue)}">${escapeHtml(issue.date)} (Issue ${issueLabel(issue)})</a>${issue.reconstructed ? '*' : ''}</td><td>${recordString(sum.winner)}</td><td></td><td>${recordString(sum.adjustedAts)}</td><td></td><td>${recordString(sum.total)}</td></tr>`;
     });
     const percentage = record => record.win + record.loss ? `${(100 * record.win / (record.win + record.loss)).toFixed(2)}%` : 'N/A';
     rows.push(`<tr><th>Season total</th><th>${recordString(totals.winner)}</th><td>${percentage(totals.winner)}</td><th>${recordString(totals.adjustedAts)}</th><td>${percentage(totals.adjustedAts)}</td><th>${recordString(totals.total)}</th></tr>`);
@@ -218,7 +222,8 @@ function renderSeasonIndex(season, issues) {
     const lineNotice = season === 2026
         ? 'Point spreads and totals used are automatically calculated at publication time, which may differ from available betting lines.'
         : 'Season percentages exclude pushes. Comparison spreads may differ from available betting lines.';
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${season} NBA archives</title><link rel="stylesheet" href="../../nba.css"></head><body><main class="page"><header class="header"><p><a href="../../index.html">Home</a> &middot; <a href="../index.html">All archives</a> &middot; <a href="../../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><h1>${season}&ndash;${String(season + 1).slice(-2)} archives</h1><p>Records are wins-losses-pushes. Games without a projection or line are excluded from the relevant record. ${lineNotice}</p></div>${artwork}</div></header><div class="game-card table-wrap"><table class="season-table"><thead><tr><th>Issue</th><th>Winner</th><th aria-label="Winner percentage"></th><th>Against<br>the&nbsp;spread</th><th aria-label="Against the spread percentage"></th><th>Over/under</th></tr></thead><tbody>${rows.join('\n')}</tbody></table>${resultLegend()}</div><div class="sponsor-stack">${renderNflPromo('../../')}</div></main></body></html>\n`;
+    const reconstructionNotice = complete.some(issue => issue.reconstructed) ? '<p>* Reconstructed after the games and included in season totals. Recovered line timing is unverified.</p>' : '';
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${season} NBA archives</title><link rel="stylesheet" href="../../nba.css"></head><body><main class="page"><header class="header"><p><a href="../../index.html">Home</a> &middot; <a href="../index.html">All archives</a> &middot; <a href="../../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><h1>${season}&ndash;${String(season + 1).slice(-2)} archives</h1><p>Records are wins-losses-pushes. Games without a projection or line are excluded from the relevant record. ${lineNotice}</p></div>${artwork}</div></header><div class="game-card table-wrap"><table class="season-table"><thead><tr><th>Issue</th><th>Winner</th><th aria-label="Winner percentage"></th><th>Against<br>the&nbsp;spread</th><th aria-label="Against the spread percentage"></th><th>Over/under</th></tr></thead><tbody>${rows.join('\n')}</tbody></table>${reconstructionNotice}${resultLegend()}</div><div class="sponsor-stack">${renderNflPromo('../../')}</div></main></body></html>\n`;
 }
 
 function renderArchivesIndex(issues) {

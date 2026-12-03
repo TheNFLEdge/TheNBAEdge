@@ -31,11 +31,11 @@ function seasonStart(date) {
 function readState(root) {
     const file = path.join(root, STATE);
     if (!fs.existsSync(file)) {
-        const canonical = fs.readdirSync(root).some(name => /^nba\d{2}-\d+\.html$/.test(name));
+        const canonical = fs.readdirSync(root).some(name => /^nba\d{2}-\d+[b-z]?\.html$/.test(name));
         const archiveRoot = path.join(root, 'archives');
         const archive = fs.existsSync(archiveRoot) && fs.readdirSync(archiveRoot, { withFileTypes: true })
             .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-            .some(entry => fs.readdirSync(path.join(archiveRoot, entry.name)).some(name => /^nba\d{2}-\d{3,}\.html$/.test(name)));
+            .some(entry => fs.readdirSync(path.join(archiveRoot, entry.name)).some(name => /^nba\d{2}-\d{3,}[b-z]?\.html$/.test(name)));
         if (canonical || archive) throw new Error('NBA rotation state is missing but existing issues were found; restore the state before running');
         return { schema_version: 1, issues: [] };
     }
@@ -48,8 +48,10 @@ function readState(root) {
             !Number.isInteger(issue.number) || issue.number < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(issue.date) ||
             seasonStart(issue.date) !== issue.season || !Array.isArray(issue.games) || !issue.games.length ||
             typeof issue.archived !== 'boolean' || typeof issue.template !== 'string' ||
-            (issue.model_source !== undefined && !['fallback', 'configured'].includes(issue.model_source))) throw new Error('Invalid NBA issue in rotation state');
-        const key = `${issue.season}-${issue.number}`;
+            (issue.model_source !== undefined && !['fallback', 'configured'].includes(issue.model_source)) ||
+            (issue.reconstructed === true ? !/^[b-z]$/.test(issue.suffix) || !issue.archived :
+                issue.suffix !== undefined || issue.reconstructed !== undefined)) throw new Error('Invalid NBA issue in rotation state');
+        const key = `${issue.season}-${issue.number}${issue.suffix || ''}`;
         if (seen.has(key) || dates.has(issue.date)) throw new Error(`Duplicate NBA issue ${key} or date ${issue.date}`);
         seen.add(key);
         dates.add(issue.date);
@@ -274,27 +276,23 @@ async function run({ root = ROOT, now = new Date(), provider = data, env = proce
     if (changed) publish.writeAtomic(path.join(root, STATE), `${JSON.stringify(state, null, 2)}\n`);
 }
 
+async function main({ root = ROOT, now = new Date(), args = process.argv.slice(2), env = process.env, provider = data } = {}) {
+    if (args.includes('--refresh-results')) return refreshResults(root);
+    const scoresOnly = args.includes('--scores-only');
+    const rebuildToday = env.REBUILD_TODAY === 'true';
+    const refreshPresentation = env.REFRESH_TODAY_PRESENTATION === 'true';
+    if ((rebuildToday || refreshPresentation) && env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
+        throw new Error('Manual publication overrides are only allowed for a manually dispatched workflow');
+    }
+    if (refreshPresentation) return refreshTodayPresentation(root, now);
+    return run({ root, now, scoresOnly, rebuildToday, env, provider });
+}
+
 if (require.main === module) {
-    const now = new Date();
-    Promise.resolve().then(() => {
-        if (process.argv.includes('--refresh-results')) return refreshResults();
-        const scoresOnly = process.argv.includes('--scores-only');
-        const rebuildToday = process.env.REBUILD_TODAY === 'true';
-        const refreshPresentation = process.env.REFRESH_TODAY_PRESENTATION === 'true';
-        if ((rebuildToday || refreshPresentation) && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
-            throw new Error('Manual publication overrides are only allowed for a manually dispatched workflow');
-        }
-        if (refreshPresentation) return refreshTodayPresentation(ROOT, now);
-        if (scoresOnly && process.env.GITHUB_EVENT_NAME === 'schedule' &&
-            !['01', '02', '03', '04'].includes(easternParts(now).hour)) {
-            console.log('Skipping score update outside the 01:00-04:59 Eastern window.');
-            return;
-        }
-        return run({ now, scoresOnly, rebuildToday });
-    }).catch(error => {
+    main().catch(error => {
         console.error(`NBA daily update failed: ${error.message}`);
         process.exitCode = 1;
     });
 }
 
-module.exports = { easternDate, easternParts, readState, refreshResults, refreshTodayPresentation, run, seasonStart };
+module.exports = { easternDate, easternParts, main, readState, refreshResults, refreshTodayPresentation, run, seasonStart };

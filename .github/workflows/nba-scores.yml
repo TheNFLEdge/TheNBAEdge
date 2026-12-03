@@ -2,7 +2,8 @@ name: NBA Score Update
 
 on:
   schedule:
-    - cron: '10 5-9 * * *'
+    - cron: '10 0-5,19-23 * * *'
+      timezone: 'America/New_York'
   workflow_dispatch:
 
 permissions:
