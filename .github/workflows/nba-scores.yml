@@ -2,7 +2,9 @@ name: NBA Score Update
 
 on:
   schedule:
-    - cron: '10 0-5,19-23 * * *'
+    - cron: '55 23 * * *'
+      timezone: 'America/New_York'
+    - cron: '43 1 * * *'
       timezone: 'America/New_York'
   workflow_dispatch:
 

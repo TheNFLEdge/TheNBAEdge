@@ -487,9 +487,10 @@ test('daily workflow schedules four publication attempts three hours apart', () 
     assert.ok(workflow.indexOf('Commit and push final scores') < workflow.indexOf('Update NBA projections and archives'));
 });
 
-test('score workflow targets evening and overnight Eastern hours', () => {
+test('score workflow targets two nightly Eastern passes', () => {
     const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'nba-scores.yml'), 'utf8');
-    assert.match(workflow, /cron: '10 0-5,19-23 \* \* \*'\s+timezone: 'America\/New_York'/);
+    assert.match(workflow, /cron: '55 23 \* \* \*'\s+timezone: 'America\/New_York'/);
+    assert.match(workflow, /cron: '43 1 \* \* \*'\s+timezone: 'America\/New_York'/);
     assert.match(workflow, /group: nba-daily-publication/);
 });
 
