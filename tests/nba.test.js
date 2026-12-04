@@ -723,7 +723,7 @@ test('classic archive summaries highlight recovered records and curated picks', 
         const html = fs.readFileSync(path.join(root, 'archives', year, 'index.html'), 'utf8');
         const sources = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a>.*?<\/li>/g)]
             .map(match => ({ year, name: match[2], outputName: decodeURI(match[1]) }));
-        assert.equal(html, classic.seasonIndex(year, sources), year);
+        assert.equal(html.replace(/\r\n/g, '\n'), classic.seasonIndex(year, sources), year);
         if (['2011', '2012'].includes(year)) assert.match(html, /Wayback Machine snapshots/);
         if (['2013', '2014', '2015', '2016'].includes(year)) {
             assert.match(html, /curated from computer projections/);
