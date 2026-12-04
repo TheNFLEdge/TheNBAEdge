@@ -143,8 +143,19 @@ function convert(source, lookup) {
 }
 
 function seasonIndex(year, sources) {
+    const annotations = {
+        '2017': {
+            'nba17-01.htm': '3-0 SWISH!',
+            'nba17-03.htm': '3-0 SWISH!',
+            'nba17-0F.htm': 'FINAL "3-BALL" ISSUE!',
+            'nba17-MM00.htm': 'Special MARCH MADNESS ISSUE!'
+        }
+    };
     const entries = sources.filter(item => item.year === year);
-    const rows = entries.map(item => `<li><a href="${escape(encodeURI(item.outputName))}">${escape(item.name)}</a></li>`).join('\n');
+    const rows = entries.map(item => {
+        const annotation = annotations[year]?.[item.name];
+        return `<li><a href="${escape(encodeURI(item.outputName))}">${escape(item.name)}</a>${annotation ? ` ${escape(annotation)}` : ''}</li>`;
+    }).join('\n');
     const records = {
         '2013': '<p>The <a href="nba13arch.html">2013 season archive</a> reports 77.08% winners. Explore the recovered and reconstructed issues rescued from the classic NBA Edge vault.</p>',
         '2014': '<p>The <a href="nba14-arch.html">2014 season archive</a> reports a fantastic 83.33% against the spread. Explore the recovered issues and alternate versions from the classic NBA Edge vault.</p>',

@@ -721,7 +721,7 @@ test('classic archive summaries highlight recovered records and curated picks', 
     const classic = require('../tools/build-classic-archives');
     for (const year of ['2011', '2012', '2013', '2014', '2015', '2016', '2017']) {
         const html = fs.readFileSync(path.join(root, 'archives', year, 'index.html'), 'utf8');
-        const sources = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)]
+        const sources = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a>.*?<\/li>/g)]
             .map(match => ({ year, name: match[2], outputName: decodeURI(match[1]) }));
         assert.equal(html, classic.seasonIndex(year, sources), year);
         if (['2011', '2012'].includes(year)) assert.match(html, /Wayback Machine snapshots/);
