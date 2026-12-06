@@ -6349,7 +6349,10 @@
             "total": 220.5,
             "source": "DraftKings"
           },
-          "final": null,
+          "final": {
+            "away": 110,
+            "home": 121
+          },
           "projection": {
             "away": 96,
             "home": 123
