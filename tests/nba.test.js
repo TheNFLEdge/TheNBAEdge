@@ -407,7 +407,7 @@ test('public issue and season records use the displayed comparison spread only',
     assert.match(html, /Against the spread: 1-0-0/);
     assert.doesNotMatch(html, /favorable|original|hypothetical/i);
     const index = publish.renderSeasonIndex(2026, [issue]);
-    assert.match(index, /<table class="season-table"><thead><tr>/);
+    assert.match(index, /<table class="season-table"><colgroup>[\s\S]*?<\/colgroup><thead><tr>/);
     assert.match(index, /<th>Against<br>the&nbsp;spread<\/th>/);
     assert.match(index, /Issue 1\)<\/a><\/td><td>1-0-0<\/td><td><\/td><td>1-0-0<\/td>/);
     assert.doesNotMatch(index, /favorable|original|hypothetical/i);
@@ -657,6 +657,7 @@ test('refreshing archived results preserves canonical predictions and validates 
     assert.doesNotMatch(fs.readFileSync(archive, 'utf8'), /<p>Results:/);
     assert.match(fs.readFileSync(path.join(root, 'NBATMP.htm'), 'utf8'), /Against the spread:/);
     assert.match(fs.readFileSync(path.join(root, 'archives', '2026', 'index.html'), 'utf8'), /Against<br>the&nbsp;spread<\/th>/);
+    assert.match(fs.readFileSync(path.join(root, 'archives', 'index.html'), 'utf8'), /class="archive-season-record">W /);
     assert.equal(daily.readState(root).issues[0].archived, true);
     fs.appendFileSync(archive, 'tampering');
     assert.throws(() => daily.refreshResults(root), /checksum mismatch/);
@@ -859,6 +860,36 @@ test('season percentages count wins and losses but exclude pushes and missing re
     assert.match(html, /Season total<\/th><th>10-6-1<\/th><td>62\.50%<\/td><th>10-6-0<\/th><td>62\.50%<\/td>/);
     assert.match(publish.renderSeasonIndex(2026, []), /Season total<\/th><th>0-0-0<\/th><td>N\/A<\/td><th>0-0-0<\/th><td>N\/A<\/td>/);
     assert.match(html, /href="\.\.\/\.\.\/disclaimer\.html"/);
+});
+
+test('season archives group monthly records and expand only the current month', () => {
+    const game = final => ({
+        projection: { away: 100, home: 110 }, final,
+        odds: { spread: -0.5, total: 209 }
+    });
+    const issues = [
+        { season: 2026, number: 1, date: '2026-11-30', archived: true, games: [game({ away: 100, home: 110 })] },
+        { season: 2026, number: 2, date: '2026-12-01', archived: true, games: [game({ away: 110, home: 100 })] }
+    ];
+    const html = publish.renderSeasonIndex(2026, issues, new Date('2026-12-15T17:00:00Z'));
+    assert.match(html, /<details class="archive-month"><summary><span class="archive-month-summary"><span>November 2026<\/span>/);
+    assert.match(html, /<details class="archive-month" open><summary><span class="archive-month-summary"><span>December 2026<\/span>/);
+    assert.match(html, /Winners: 1-0-0">1-0-0<\/span><span aria-label="Winner percentage: 100\.00%">100\.00%<\/span><span aria-label="Against the spread: 1-0-0">1-0-0/);
+    assert.match(html, /Season total<\/th><th>1-1-0<\/th><td>50\.00%<\/td><th>1-1-0<\/th>/);
+});
+
+test('main archive lists current season records and recovered classic highlights', () => {
+    const game = {
+        projection: { away: 100, home: 110 }, final: { away: 110, home: 100 },
+        odds: { spread: -0.5, total: 209 }
+    };
+    const html = publish.renderArchivesIndex([
+        { season: 2026, archived: true, games: [game] }
+    ]);
+    assert.match(html, /2026&ndash;27 season<\/a><span class="archive-season-record">W 0-1-0 \(0\.00%\) &middot; ATS 0-1-0 \(0\.00%\) &middot; O\/U 1-0-0 \(100\.00%\)/);
+    assert.match(html, /2017 classic issues<\/a> &mdash; Two recovered 3-0 SWISH records \(100% each\)<sup>\*<\/sup>/);
+    assert.match(html, /2015 classic issues<\/a> &mdash; 92\.31% against the spread<sup>\*<\/sup>/);
+    assert.match(html, /\* Marked classic records are based on issue pages recreated from available archives after the site's restoration/);
 });
 
 test('missing individual lines do not block daily publication', async t => {

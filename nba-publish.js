@@ -57,6 +57,21 @@ function summarize(issue) {
     return result;
 }
 
+function emptyRecords() {
+    return Object.fromEntries(['winner', 'ats', 'adjustedAts', 'total'].map(name =>
+        [name, { win: 0, loss: 0, push: 0 }]));
+}
+
+function addRecords(target, source) {
+    for (const name of Object.keys(target)) {
+        for (const outcomeName of ['win', 'loss', 'push']) target[name][outcomeName] += source[name][outcomeName];
+    }
+}
+
+function percentage(record) {
+    return record.win + record.loss ? `${(100 * record.win / (record.win + record.loss)).toFixed(2)}%` : 'N/A';
+}
+
 function recordString(record) {
     return `${record.win}-${record.loss}-${record.push}`;
 }
@@ -208,29 +223,60 @@ function renderIssue(template, issue, prefix = '') {
         .replaceAll('{{ROOT}}', prefix);
 }
 
-function renderSeasonIndex(season, issues) {
+function renderSeasonIndex(season, issues, now = new Date()) {
     const complete = issues.filter(issue => issue.season === season && issue.archived);
-    const totals = { winner: { win: 0, loss: 0, push: 0 }, ats: { win: 0, loss: 0, push: 0 }, adjustedAts: { win: 0, loss: 0, push: 0 }, total: { win: 0, loss: 0, push: 0 } };
-    const rows = complete.sort((a, b) => a.date.localeCompare(b.date)).map(issue => {
+    const totals = emptyRecords();
+    const months = new Map();
+    for (const issue of complete.sort((a, b) => a.date.localeCompare(b.date))) {
         const sum = summarize(issue);
-        for (const name of Object.keys(totals)) for (const outcomeName of ['win', 'loss', 'push']) totals[name][outcomeName] += sum[name][outcomeName];
-        return `<tr><td><a href="${issueName(issue)}">${escapeHtml(issue.date)} (Issue ${issueLabel(issue)})</a>${issue.reconstructed ? '*' : ''}</td><td>${recordString(sum.winner)}</td><td></td><td>${recordString(sum.adjustedAts)}</td><td></td><td>${recordString(sum.total)}</td></tr>`;
-    });
-    const percentage = record => record.win + record.loss ? `${(100 * record.win / (record.win + record.loss)).toFixed(2)}%` : 'N/A';
-    rows.push(`<tr><th>Season total</th><th>${recordString(totals.winner)}</th><td>${percentage(totals.winner)}</td><th>${recordString(totals.adjustedAts)}</th><td>${percentage(totals.adjustedAts)}</td><th>${recordString(totals.total)}</th></tr>`);
+        addRecords(totals, sum);
+        const month = issue.date.slice(0, 7);
+        if (!months.has(month)) months.set(month, { records: emptyRecords(), rows: [] });
+        const group = months.get(month);
+        addRecords(group.records, sum);
+        group.rows.push(`<tr><td><a href="${issueName(issue)}">${escapeHtml(issue.date)} (Issue ${issueLabel(issue)})</a>${issue.reconstructed ? '*' : ''}</td><td>${recordString(sum.winner)}</td><td></td><td>${recordString(sum.adjustedAts)}</td><td></td><td>${recordString(sum.total)}</td></tr>`);
+    }
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit'
+    }).formatToParts(now);
+    const currentMonth = `${parts.find(part => part.type === 'year').value}-${parts.find(part => part.type === 'month').value}`;
+    const columns = '<colgroup><col style="width:34%"><col style="width:14%"><col style="width:8%"><col style="width:20%"><col style="width:8%"><col style="width:16%"></colgroup>';
+    const monthGroups = [...months.entries()].map(([month, group]) => {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
+            .format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+        const open = month === currentMonth ? ' open' : '';
+        return `<details class="archive-month"${open}><summary><span class="archive-month-summary"><span>${monthLabel} ${year}</span><span aria-label="Winners: ${recordString(group.records.winner)}">${recordString(group.records.winner)}</span><span aria-label="Winner percentage: ${percentage(group.records.winner)}">${percentage(group.records.winner)}</span><span aria-label="Against the spread: ${recordString(group.records.adjustedAts)}">${recordString(group.records.adjustedAts)}</span><span aria-label="Against the spread percentage: ${percentage(group.records.adjustedAts)}">${percentage(group.records.adjustedAts)}</span><span aria-label="Over/under: ${recordString(group.records.total)}">${recordString(group.records.total)}</span></span></summary><table class="season-table">${columns}<tbody>${group.rows.join('\n')}</tbody></table></details>`;
+    }).join('\n');
+    const totalRow = `<table class="season-table">${columns}<tbody><tr><th>Season total</th><th>${recordString(totals.winner)}</th><td>${percentage(totals.winner)}</td><th>${recordString(totals.adjustedAts)}</th><td>${percentage(totals.adjustedAts)}</td><th>${recordString(totals.total)}</th></tr></tbody></table>`;
     const artwork = season === 2026 ? '<img class="header-scoreboard" src="../../images/archive-scoreboard.svg" alt="">' : '';
     const lineNotice = season === 2026
         ? 'Point spreads and totals used are automatically calculated at publication time, which may differ from available betting lines.'
         : 'Season percentages exclude pushes. Comparison spreads may differ from available betting lines.';
     const reconstructionNotice = complete.some(issue => issue.reconstructed) ? '<p>* Reconstructed after the games and included in season totals. Recovered line timing is unverified.</p>' : '';
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${season} NBA archives</title><link rel="stylesheet" href="../../nba.css"></head><body><main class="page"><header class="header"><p><a href="../../index.html">Home</a> &middot; <a href="../index.html">All archives</a> &middot; <a href="../../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><h1>${season}&ndash;${String(season + 1).slice(-2)} archives</h1><p>Records are wins-losses-pushes. Games without a projection or line are excluded from the relevant record. ${lineNotice}</p></div>${artwork}</div></header><div class="game-card table-wrap"><table class="season-table"><thead><tr><th>Issue</th><th>Winner</th><th aria-label="Winner percentage"></th><th>Against<br>the&nbsp;spread</th><th aria-label="Against the spread percentage"></th><th>Over/under</th></tr></thead><tbody>${rows.join('\n')}</tbody></table>${reconstructionNotice}${resultLegend()}</div><div class="sponsor-stack">${renderNflPromo('../../')}</div></main></body></html>\n`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${season} NBA archives</title><link rel="stylesheet" href="../../nba.css"></head><body><main class="page"><header class="header"><p><a href="../../index.html">Home</a> &middot; <a href="../index.html">All archives</a> &middot; <a href="../../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><h1>${season}&ndash;${String(season + 1).slice(-2)} archives</h1><p>Records are wins-losses-pushes. Games without a projection or line are excluded from the relevant record. ${lineNotice}</p></div>${artwork}</div></header><div class="game-card table-wrap"><table class="season-table">${columns}<thead><tr><th>Issue</th><th>Winner</th><th aria-label="Winner percentage">Win %</th><th>Against<br>the&nbsp;spread</th><th aria-label="Against the spread percentage">ATS %</th><th>Over/under</th></tr></thead></table><div class="archive-months">${monthGroups}</div>${totalRow}${reconstructionNotice}${resultLegend()}</div><div class="sponsor-stack">${renderNflPromo('../../')}</div></main></body></html>\n`;
 }
 
 function renderArchivesIndex(issues) {
-    const seasons = [...new Set(issues.filter(issue => issue.archived).map(issue => issue.season))].sort((a, b) => b - a);
-    const links = seasons.map(season => `<li><a href="${season}/index.html">${season}&ndash;${String(season + 1).slice(-2)} season</a></li>`).join('\n');
-    const classic = [2017, 2016, 2015, 2014, 2013, 2012, 2011].map(year => `<li><a href="${year}/index.html">${year} classic issues</a></li>`).join('\n');
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NBA archives</title><link rel="stylesheet" href="../nba.css"></head><body><main class="page"><header class="header"><p><a href="../index.html">Home</a> &middot; <a href="../NBATMP.htm">Today's projections</a> &middot; <a href="../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><p class="eyebrow">The NBA Edge</p><h1>NBA archives</h1><p>Explore completed daily issues and a selection from the classic NBA Edge.</p></div><img class="legacy-basketball" src="../images/legacy-basketball.svg" alt=""></div></header><section class="game-card archive-list"><h2>Season archives</h2>${links ? `<ul>${links}</ul>` : '<p>No completed daily issues yet.</p>'}</section><section class="game-card archive-list"><h2>Classic NBA Edge</h2><p>Step inside the NBA Edge vault from yesteryear and check out our PAST ISSUES with our historical NBA predictions, ATS selections, betting analysis, and game projections powered by our proprietary forecasting formula. Revisit the archived issues that helped establish NBA Edge as one of the Internet's premier sources for free NBA winners, ATS picks, and professional basketball forecasting.</p><ul>${classic}</ul><p class="archive-note">Classic issues featured manually curated weekly selections based on the PanaGeoTech projection formula. The &ldquo;Three Ball&rdquo; was a hypothetical combination of bets on selected games. Past performance does not imply future results.</p></section><div class="sponsor-stack">${renderNflPromo('../')}</div></main></body></html>\n`;
+    const archived = issues.filter(issue => issue.archived);
+    const seasons = [...new Set(archived.map(issue => issue.season))].sort((a, b) => b - a);
+    const links = seasons.map(season => {
+        const totals = emptyRecords();
+        for (const issue of archived.filter(item => item.season === season && Array.isArray(item.games))) {
+            addRecords(totals, summarize(issue));
+        }
+        const records = `W ${recordString(totals.winner)} (${percentage(totals.winner)}) &middot; ATS ${recordString(totals.adjustedAts)} (${percentage(totals.adjustedAts)}) &middot; O/U ${recordString(totals.total)} (${percentage(totals.total)})`;
+        return `<li><a href="${season}/index.html">${season}&ndash;${String(season + 1).slice(-2)} season</a><span class="archive-season-record">${records}</span></li>`;
+    }).join('\n');
+    const classicRecords = {
+        2017: 'Two recovered 3-0 SWISH records (100% each)',
+        2015: '92.31% against the spread'
+    };
+    const classic = [2017, 2016, 2015, 2014, 2013, 2012, 2011].map(year => {
+        const record = classicRecords[year];
+        return `<li><a href="${year}/index.html">${year} classic issues</a>${record ? ` &mdash; ${record}<sup>*</sup>` : ''}</li>`;
+    }).join('\n');
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NBA archives</title><link rel="stylesheet" href="../nba.css"></head><body><main class="page"><header class="header"><p><a href="../index.html">Home</a> &middot; <a href="../NBATMP.htm">Today's projections</a> &middot; <a href="../disclaimer.html">Disclaimer</a></p><div class="header-art-layout"><div><p class="eyebrow">The NBA Edge</p><h1>NBA archives</h1><p>Explore completed daily issues and a selection from the classic NBA Edge.</p></div><img class="legacy-basketball" src="../images/legacy-basketball.svg" alt=""></div></header><section class="game-card archive-list"><h2>Season archives</h2>${links ? `<ul>${links}</ul>` : '<p>No completed daily issues yet.</p>'}</section><section class="game-card archive-list"><h2>Classic NBA Edge</h2><p>Step inside the NBA Edge vault from yesteryear and check out our PAST ISSUES with our historical NBA predictions, ATS selections, betting analysis, and game projections powered by our proprietary forecasting formula. Revisit the archived issues that helped establish NBA Edge as one of the Internet's premier sources for free NBA winners, ATS picks, and professional basketball forecasting.</p><ul>${classic}</ul><p class="archive-note">Classic issues featured manually curated weekly selections based on the PanaGeoTech projection formula. The &ldquo;Three Ball&rdquo; was a hypothetical combination of bets on selected games. Past performance does not imply future results.<br><strong>* Marked classic records are based on issue pages recreated from available archives after the site's restoration; the 2017 archive contains only its recovered issues.</strong></p></section><div class="sponsor-stack">${renderNflPromo('../')}</div></main></body></html>\n`;
 }
 
 function writeAtomic(file, content) {

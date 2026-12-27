@@ -96,11 +96,19 @@ h2 { line-height: 1.2; }
 .game-card h2 { margin: 0 0 6px; color: #e9f6ff; font-size: 24px; }
 .result-win { color: #6de8a3; }
 .result-legend, .archive-note { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.archive-season-record { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .line { color: #92d3ff; font: 700 14px/1.4 Arial, sans-serif; }
 table { width: 100%; border-collapse: collapse; font-size: 16px; }
 td, th { padding: 10px 8px; border-top: 1px solid #35516c; text-align: left; }
+.season-table { width: 100%; min-width: 680px; table-layout: fixed; }
 .season-table thead th { vertical-align: bottom; }
 .table-wrap { margin-top: 48px; overflow-x: auto; }
+.archive-months { min-width: 680px; }
+.archive-month { border-top: 1px solid #35516c; }
+.archive-month > summary { padding: 10px 8px; cursor: pointer; font-weight: 700; }
+.archive-month-summary { display: grid; grid-template-columns: 34% 14% 8% 20% 8% 16%; }
+.archive-month > summary:hover, .archive-month > summary:focus-visible { background: rgba(146, 211, 255, .08); }
+.archive-month > .season-table { margin: 0; }
 .archive-list { margin-top: 36px; }
 .classic-issue { margin-top: 36px; overflow-wrap: anywhere; }
 .classic-issue table { display: block; overflow-x: auto; }

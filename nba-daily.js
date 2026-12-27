@@ -99,6 +99,7 @@ function refreshResults(root = ROOT) {
     for (const season of seasons) {
         outputs.set(path.join(root, 'archives', String(season), 'index.html'), publish.renderSeasonIndex(season, state.issues));
     }
+    if (seasons.size) outputs.set(path.join(root, 'archives', 'index.html'), publish.renderArchivesIndex(state.issues));
     const issue = viewportIssue(root, state);
     if (issue && issue.games.some(game => game.final)) {
         outputs.set(path.join(root, VIEWPORT), publish.renderIssue(issue.template, issue));
