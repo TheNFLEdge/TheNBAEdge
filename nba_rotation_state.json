@@ -14194,6 +14194,329 @@
       "model_source": "configured",
       "canonical_hash": "00ac76ee463c0aa84f0e4cfb27d2dde3cc9a728141f776988e7e330b6fa59a64",
       "archive_hash": "3497757a6e8cbb4969c2d8fb81f1abe28332cdafac4cd8c88f24756713f2ff87"
+    },
+    {
+      "season": 2026,
+      "number": 38,
+      "date": "2026-12-30",
+      "games": [
+        {
+          "id": "401910220",
+          "date": "2026-12-31T00:00Z",
+          "away": {
+            "id": "3",
+            "abbreviation": "NO",
+            "name": "New Orleans Pelicans",
+            "record": "8-26",
+            "stats": {
+              "gp": 4,
+              "wins": 0,
+              "losses": 4,
+              "pf_sum": 393,
+              "pa_sum": 431,
+              "game_ids": [
+                "401910207",
+                "401910190",
+                "401910182",
+                "401910165"
+              ]
+            }
+          },
+          "home": {
+            "id": "8",
+            "abbreviation": "DET",
+            "name": "Detroit Pistons",
+            "record": "19-13",
+            "stats": {
+              "gp": 4,
+              "wins": 3,
+              "losses": 1,
+              "pf_sum": 448,
+              "pa_sum": 449,
+              "game_ids": [
+                "401910201",
+                "401910192",
+                "401910172",
+                "401910170"
+              ]
+            }
+          },
+          "odds": {
+            "spread": -9.5,
+            "total": 219.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 89,
+            "home": 113
+          }
+        },
+        {
+          "id": "401910221",
+          "date": "2026-12-31T00:30Z",
+          "away": {
+            "id": "27",
+            "abbreviation": "WSH",
+            "name": "Washington Wizards",
+            "record": "12-21",
+            "stats": {
+              "gp": 4,
+              "wins": 2,
+              "losses": 2,
+              "pf_sum": 448,
+              "pa_sum": 463,
+              "game_ids": [
+                "401910196",
+                "401910187",
+                "401910174",
+                "401910169"
+              ]
+            }
+          },
+          "home": {
+            "id": "28",
+            "abbreviation": "TOR",
+            "name": "Toronto Raptors",
+            "record": "13-19",
+            "stats": {
+              "gp": 4,
+              "wins": 1,
+              "losses": 3,
+              "pf_sum": 398,
+              "pa_sum": 439,
+              "game_ids": [
+                "401910207",
+                "401910191",
+                "401910180",
+                "401910169"
+              ]
+            }
+          },
+          "odds": {
+            "spread": -7.5,
+            "total": 219.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 111,
+            "home": 99
+          }
+        },
+        {
+          "id": "401910222",
+          "date": "2026-12-31T01:00Z",
+          "away": {
+            "id": "2",
+            "abbreviation": "BOS",
+            "name": "Boston Celtics",
+            "record": "24-8",
+            "stats": {
+              "gp": 4,
+              "wins": 4,
+              "losses": 0,
+              "pf_sum": 490,
+              "pa_sum": 424,
+              "game_ids": [
+                "401910208",
+                "401909098",
+                "401910175",
+                "401910156"
+              ]
+            }
+          },
+          "home": {
+            "id": "4",
+            "abbreviation": "CHI",
+            "name": "Chicago Bulls",
+            "record": "13-19",
+            "stats": {
+              "gp": 4,
+              "wins": 1,
+              "losses": 3,
+              "pf_sum": 482,
+              "pa_sum": 465,
+              "game_ids": [
+                "401910211",
+                "401910192",
+                "401910177",
+                "401910163"
+              ]
+            }
+          },
+          "odds": {
+            "spread": 12.5,
+            "total": 226.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 130,
+            "home": 104
+          }
+        },
+        {
+          "id": "401910223",
+          "date": "2026-12-31T02:00Z",
+          "away": {
+            "id": "20",
+            "abbreviation": "PHI",
+            "name": "Philadelphia 76ers",
+            "record": "22-11",
+            "stats": {
+              "gp": 4,
+              "wins": 3,
+              "losses": 1,
+              "pf_sum": 470,
+              "pa_sum": 430,
+              "game_ids": [
+                "401910218",
+                "401910205",
+                "401909099",
+                "401910179"
+              ]
+            }
+          },
+          "home": {
+            "id": "21",
+            "abbreviation": "PHX",
+            "name": "Phoenix Suns",
+            "record": "16-16",
+            "stats": {
+              "gp": 4,
+              "wins": 2,
+              "losses": 2,
+              "pf_sum": 420,
+              "pa_sum": 448,
+              "game_ids": [
+                "401910209",
+                "401910193",
+                "401910183",
+                "401910164"
+              ]
+            }
+          },
+          "odds": {
+            "spread": -3.5,
+            "total": 219.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 118,
+            "home": 106
+          }
+        },
+        {
+          "id": "401910224",
+          "date": "2026-12-31T02:00Z",
+          "away": {
+            "id": "18",
+            "abbreviation": "NY",
+            "name": "New York Knicks",
+            "record": "16-16",
+            "stats": {
+              "gp": 4,
+              "wins": 1,
+              "losses": 3,
+              "pf_sum": 420,
+              "pa_sum": 433,
+              "game_ids": [
+                "401910198",
+                "401909097",
+                "401910178",
+                "401910160"
+              ]
+            }
+          },
+          "home": {
+            "id": "26",
+            "abbreviation": "UTAH",
+            "name": "Utah Jazz",
+            "record": "9-24",
+            "stats": {
+              "gp": 4,
+              "wins": 2,
+              "losses": 2,
+              "pf_sum": 478,
+              "pa_sum": 468,
+              "game_ids": [
+                "401910200",
+                "401910189",
+                "401910178",
+                "401910152"
+              ]
+            }
+          },
+          "odds": {
+            "spread": 4.5,
+            "total": 226.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 102,
+            "home": 114
+          }
+        },
+        {
+          "id": "401910225",
+          "date": "2026-12-31T03:00Z",
+          "away": {
+            "id": "10",
+            "abbreviation": "HOU",
+            "name": "Houston Rockets",
+            "record": "22-10",
+            "stats": {
+              "gp": 4,
+              "wins": 1,
+              "losses": 3,
+              "pf_sum": 445,
+              "pa_sum": 455,
+              "game_ids": [
+                "401910219",
+                "401910195",
+                "401910179",
+                "401910150"
+              ]
+            }
+          },
+          "home": {
+            "id": "9",
+            "abbreviation": "GS",
+            "name": "Golden State Warriors",
+            "record": "16-17",
+            "stats": {
+              "gp": 4,
+              "wins": 1,
+              "losses": 3,
+              "pf_sum": 429,
+              "pa_sum": 444,
+              "game_ids": [
+                "401910209",
+                "401910204",
+                "401909101",
+                "401910186"
+              ]
+            }
+          },
+          "odds": {
+            "spread": 7.5,
+            "total": 221.5,
+            "source": "Draft Kings"
+          },
+          "final": null,
+          "projection": {
+            "away": 103,
+            "home": 102
+          }
+        }
+      ],
+      "archived": false,
+      "template": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>The NBA Edge | {{DATE}} projections</title>\n    <link rel=\"stylesheet\" href=\"{{ROOT}}nba.css\">\n    <script src=\"{{ROOT}}nba-viewport.js\" data-date=\"{{DATE}}\" data-fallback=\"{{ROOT}}nba-unavailable.html\"></script>\n</head>\n<body>\n    <a class=\"skip-link\" href=\"#main\">Skip to content</a>\n    <header class=\"site-bar\">\n        <nav class=\"site-bar-inner\" aria-label=\"Main navigation\">\n            <a class=\"brand\" href=\"{{ROOT}}index.html\">THE NBA <span>EDGE</span><small>Powered by PanaGeoTech</small></a>\n            <div class=\"nav-links\"><a href=\"{{ROOT}}archives/index.html\">Archives</a><a href=\"{{ROOT}}about.html\">About</a><a href=\"{{ROOT}}disclaimer.html\">Disclaimer</a><a class=\"nav-cta\" href=\"{{ROOT}}NBATMP.htm\">Today's projections</a></div>\n        </nav>\n    </header>\n    <main class=\"page\" id=\"main\">\n        <noscript><p class=\"game-card\">Please check the issue date below: automatic detection of an outdated issue requires JavaScript. <a href=\"{{ROOT}}archives/index.html\">Explore the archives</a>.</p></noscript>\n        <a href=\"{{ROOT}}NBATMP.htm\"><img class=\"issue-banner\" src=\"{{ROOT}}images/banner.jpg\" alt=\"Get the NBA Edge: current issue\"></a>\n        <header class=\"header\">\n            <p class=\"eyebrow\">{{ISSUE}}</p>\n            <h1>{{DATE}} Picks</h1>\n            <p class=\"intro\">Computer-generated NBA score projections from Greggy the Greek's PanaGeoTech formula.</p>\n            <p>Game dates are Eastern Time. Games without a point spread or total may be excluded from the relevant records. All point spreads quoted and used on these pages are subject to change and may differ from available betting lines. Neither The NBA Edge nor PanaGeoTech warrants the accuracy of this information. For entertainment purposes only.</p>\n        </header>\n        <section class=\"game-list\" aria-label=\"NBA projections\">\n            <!-- MATCHUP-WORDING-V2 --><!-- GAME-CARDS -->\n        </section>\n        <!-- SPONSOR-DEFINITIONS-START -->\n        <template>\n                <!-- SPONSOR-START -->\n                <article class=\"sponsor sponsor-liberty\" aria-label=\"Liberty Mutual advertisement\">\n                    <div class=\"sponsor-row\"><img class=\"sponsor-logo liberty-logo\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEhJW-A8S78eGMtpVFkeRci_bw-7VWlCoeciRZcJUMWjB5DtjShq5VkTHQlfviT-NDUGojGsGqKbT8zLU4t3oS4JQoMVNmz-APnV0M1wqcPtuF2iaM8FstJqH6miChLR22EFbW1-SqAQ4n79OK1KSedBJ4Xi4AKF46QX8cfArNfGwKf5aMUxoKuOYG68SYc\" alt=\"Liberty Mutual\" loading=\"lazy\"><div><p class=\"sponsor-label\">Advertisement</p><h3>Save on insurance with Liberty Mutual</h3><p>Explore <a href=\"https://www.libertymutual.com/gregpanagiotatos-fl-445190?selectedOpt=auto_home\" target=\"_blank\" rel=\"noopener noreferrer\">customized coverage (opens in a new tab)</a> that fits your budget.</p><p>Call a licensed insurance agent at <strong>800-266-0644</strong> and mention client number <strong>445190</strong>.</p></div></div>\n                </article>\n                <!-- SPONSOR-END -->\n                <!-- SPONSOR-START -->\n                <article class=\"sponsor sponsor-property\" aria-label=\"PRO Properties Group advertisement\">\n                    <div class=\"sponsor-row\"><img class=\"sponsor-logo property-logo\" src=\"https://propropertylist.com/chw/images/PROProps.jpg\" alt=\"PRO Properties Group\" loading=\"lazy\"><div><p class=\"sponsor-label\">Advertisement</p><h3>Own the Property. <span>Not the Headaches.</span></h3><p>Property management done right, done simply. Leave the hassles to the pros at PRO Properties Group.</p><a class=\"sponsor-button\" href=\"https://propropertylist.com/chw/\" target=\"_blank\" rel=\"noopener noreferrer\">Get My Free Property Review &rarr; (opens in a new tab)</a></div></div>\n                </article>\n                <!-- SPONSOR-END -->\n                <!-- SPONSOR-START -->\n                <article class=\"sponsor sponsor-feesh\" aria-label=\"Greggy Feesh and the Phlops advertisement\" {{FEESH_AD_ARTICLE_STYLE}}>\n                    {{FEESH_AD_CONTENT}}\n                </article>\n                <!-- SPONSOR-END -->\n                <!-- SPONSOR-START -->\n                {{NFL_AD_CONTENT}}\n                <!-- SPONSOR-END -->\n        </template>\n        <!-- SPONSOR-DEFINITIONS-END -->\n    </main>\n    <footer class=\"site-footer\"><div class=\"portal-container\"><!-- PGTX-PLACEHOLDER-START --><article class=\"sponsor sponsor-panageotech footer-promo\" aria-label=\"PanaGeoTech promotion\"><div class=\"sponsor-row\"><img class=\"sponsor-logo\" src=\"{{ROOT}}images/panageotech-logo.jpg\" alt=\"PanaGeoTech\" loading=\"lazy\"><div><h3>Powered by PanaGeoTech</h3><p>Technology solutions and the formula behind Greggy the Greek's NBA and NFL Edge projections.</p></div></div></article><!-- PGTX-PLACEHOLDER-END --><strong>The NBA Edge</strong> &nbsp;|&nbsp; Powered by PanaGeoTech <img class=\"footer-logo\" src=\"{{ROOT}}images/panageotech-logo.jpg\" alt=\"\"> <span><a href=\"{{ROOT}}index.html\">Home</a> &middot; <a href=\"{{ROOT}}archives/index.html\">Archives</a> &middot; <a href=\"{{ROOT}}about.html\">About</a> &middot; <a href=\"{{ROOT}}disclaimer.html\">Disclaimer</a></span><p>For entertainment and informational purposes only.</p></div></footer>\n</body>\n</html>\n",
+      "model_source": "configured",
+      "canonical_hash": "d8dfb501e08f8d07825630d52b5e975b9e213f493d7f1dbaf5eddbc27b281995"
     }
   ]
 }
